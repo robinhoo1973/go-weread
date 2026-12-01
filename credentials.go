@@ -59,9 +59,12 @@ func loadLegacyCredentials() (*Credentials, error) {
 	if err != nil {
 		return nil, err
 	}
-	account := strings.TrimSpace(os.Getenv("WEREAD_ACCOUNT"))
-	if account == "" {
-		account = "default"
+	accounts := []string{}
+	if account := strings.TrimSpace(os.Getenv("WEREAD_ACCOUNT")); account != "" {
+		accounts = append(accounts, account)
+	}
+	if len(accounts) == 0 || accounts[0] != "default" {
+		accounts = append(accounts, "default")
 	}
 	roots := []string{}
 	if dir := strings.TrimSpace(os.Getenv("WEREAD_CONFIG_DIR")); dir != "" {
@@ -69,20 +72,24 @@ func loadLegacyCredentials() (*Credentials, error) {
 	}
 	roots = append(roots, filepath.Join(home, ".config", "weread"))
 	for _, root := range roots {
-		path := filepath.Join(root, "accounts", account, "clients", "eink.json")
-		data, err := os.ReadFile(path)
-		if err != nil {
-			continue
-		}
-		var doc struct {
-			Eink Credentials `json:"eink"`
-		}
-		if json.Unmarshal(data, &doc) != nil {
-			continue
-		}
-		c := doc.Eink
-		if c.VID != "" && c.RefreshToken != "" && c.DeviceID != "" {
-			return &c, nil
+		for _, account := range accounts {
+			for _, base := range []string{root, filepath.Join(root, "accounts")} {
+				path := filepath.Join(base, account, "clients", "eink.json")
+				data, err := os.ReadFile(path)
+				if err != nil {
+					continue
+				}
+				var doc struct {
+					Eink Credentials `json:"eink"`
+				}
+				if json.Unmarshal(data, &doc) != nil {
+					continue
+				}
+				c := doc.Eink
+				if c.VID != "" && c.RefreshToken != "" && c.DeviceID != "" {
+					return &c, nil
+				}
+			}
 		}
 	}
 	return nil, fmt.Errorf("no legacy WeRead credentials")
