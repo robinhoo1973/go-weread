@@ -182,15 +182,19 @@ func (c *MobileClient) accessToken(ctx context.Context, force bool) (string, err
 	if err := json.Unmarshal(data, &result); err != nil {
 		return "", err
 	}
-	if result.AccessToken == "" || result.RefreshToken == "" {
+	if result.AccessToken == "" {
 		return "", fmt.Errorf("WeRead token refresh failed: %v %s", result.ErrCode, result.ErrMsg)
+	}
+	refreshToken := result.RefreshToken
+	if refreshToken == "" {
+		refreshToken = c.Credentials.RefreshToken
 	}
 	vid := scalarString(result.VID)
 	if vid != "" {
 		c.Credentials.VID = vid
 	}
 	c.Credentials.AccessToken = result.AccessToken
-	c.Credentials.RefreshToken = result.RefreshToken
+	c.Credentials.RefreshToken = refreshToken
 	c.mu.Lock()
 	c.token = result.AccessToken
 	c.mu.Unlock()

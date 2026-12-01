@@ -92,7 +92,7 @@ func TestMobileRefresh(t *testing.T) {
 		switch r.URL.Path {
 		case "/login":
 			_ = json.NewEncoder(w).Encode(map[string]any{
-				"vid": "vid-1", "accessToken": "fresh", "refreshToken": "refresh-2",
+				"vid": "vid-1", "accessToken": "fresh",
 			})
 		case "/book/addBookmark":
 			if r.Header.Get("accessToken") != "fresh" {
@@ -111,7 +111,7 @@ func TestMobileRefresh(t *testing.T) {
 	if err := client.AddBookmark(context.Background(), "book", 1, "1-2", "text"); err != nil {
 		t.Fatal(err)
 	}
-	if client.Credentials.AccessToken != "fresh" || client.Credentials.RefreshToken != "refresh-2" {
+	if client.Credentials.AccessToken != "fresh" || client.Credentials.RefreshToken != "refresh-1" {
 		t.Fatalf("credentials = %#v", client.Credentials)
 	}
 }
