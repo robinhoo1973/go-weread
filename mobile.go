@@ -53,6 +53,15 @@ func (c *MobileClient) client() *http.Client {
 	return http.DefaultClient
 }
 
+// Refresh forces a new access token from the stored refresh token and saves
+// rotated credentials when CredentialsPath is set.
+func (c *MobileClient) Refresh(ctx context.Context) (Credentials, error) {
+	if _, err := c.accessToken(ctx, true); err != nil {
+		return c.Credentials, err
+	}
+	return c.Credentials, nil
+}
+
 // AddBookmark adds a highlight at range for a chapter.
 func (c *MobileClient) AddBookmark(ctx context.Context, bookID string, chapterUID int, rng, markText string) error {
 	body := map[string]any{
