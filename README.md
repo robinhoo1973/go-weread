@@ -14,6 +14,8 @@ behavior and the public web-reader API used by InkBridge.
 - Token refresh.
 - Mobile notes: `AddBookmark`, `AddReview`.
 - Web reader: cookies, shelf, chapters, shards, search, assets.
+- Web read-only notes: `Bookmarks`, `Reviews` (full snapshot; no update/delete
+  contract is claimed).
 
 ## Usage
 
@@ -38,6 +40,11 @@ if err != nil {
     return err
 }
 err = client.AddBookmark(ctx, bookID, chapterUID, "1-20", "高亮")
+
+// Read-only pull from the web reader session.
+marks, err := sess.Bookmarks(bookID)
+reviews, err := sess.Reviews(bookID)
+fmt.Println(len(marks), len(reviews))
 ```
 
 `Login` is the blocking convenience form. `StartLogin.QR()` returns terminal
