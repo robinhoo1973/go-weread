@@ -29,11 +29,17 @@ func CredentialsPath() string {
 
 // LoadCredentials reads a credentials file.
 func LoadCredentials(path string) (*Credentials, error) {
+	explicit := path != ""
 	if path == "" {
 		path = CredentialsPath()
 	}
 	data, err := os.ReadFile(path)
 	if err != nil {
+		if !explicit {
+			if legacy, legacyErr := loadLegacyCredentials(); legacyErr == nil {
+				return legacy, nil
+			}
+		}
 		return nil, err
 	}
 	var c Credentials
@@ -44,6 +50,42 @@ func LoadCredentials(path string) (*Credentials, error) {
 		return nil, fmt.Errorf("incomplete credentials in %s", path)
 	}
 	return &c, nil
+}
+
+// loadLegacyCredentials reads the weread-omni E-Ink account store so existing
+// users do not need to scan again after upgrading to go-weread.
+func loadLegacyCredentials() (*Credentials, error) {
+	home, err := os.UserHomeDir()
+	if err != nil {
+		return nil, err
+	}
+	account := strings.TrimSpace(os.Getenv("WEREAD_ACCOUNT"))
+	if account == "" {
+		account = "default"
+	}
+	roots := []string{}
+	if dir := strings.TrimSpace(os.Getenv("WEREAD_CONFIG_DIR")); dir != "" {
+		roots = append(roots, dir)
+	}
+	roots = append(roots, filepath.Join(home, ".config", "weread"))
+	for _, root := range roots {
+		path := filepath.Join(root, "accounts", account, "clients", "eink.json")
+		data, err := os.ReadFile(path)
+		if err != nil {
+			continue
+		}
+		var doc struct {
+			Eink Credentials `json:"eink"`
+		}
+		if json.Unmarshal(data, &doc) != nil {
+			continue
+		}
+		c := doc.Eink
+		if c.VID != "" && c.RefreshToken != "" && c.DeviceID != "" {
+			return &c, nil
+		}
+	}
+	return nil, fmt.Errorf("no legacy WeRead credentials")
 }
 
 // SaveCredentials writes a credentials file atomically with mode 0600.

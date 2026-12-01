@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
+	"os"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -122,5 +123,25 @@ func TestQRAndCredentialsValidation(t *testing.T) {
 	}
 	if _, err := NewMobileClient(Credentials{}); err == nil {
 		t.Fatal("empty credentials accepted")
+	}
+}
+
+func TestLegacyEinkCredentials(t *testing.T) {
+	dir := t.TempDir()
+	t.Setenv("WEREAD_CONFIG_DIR", dir)
+	legacy := filepath.Join(dir, "accounts", "default", "clients")
+	if err := os.MkdirAll(legacy, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	data := []byte(`{"eink":{"vid":"42","accessToken":"a","refreshToken":"r","deviceId":"d"}}`)
+	if err := os.WriteFile(filepath.Join(legacy, "eink.json"), data, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	creds, err := LoadCredentials("")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if creds.VID != "42" || creds.RefreshToken != "r" || creds.DeviceID != "d" {
+		t.Fatalf("legacy creds = %#v", creds)
 	}
 }
